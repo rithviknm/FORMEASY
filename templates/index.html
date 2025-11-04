@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FormEasy - AI-Powered Form Generator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>✨ FormEasy</h1>
+            <p class="subtitle">AI-Powered Form Generator by Google Gemini</p>
+        </header>
+
+        <main>
+            <!-- Initial Questions Modal -->
+            <div id="initialQuestionsModal" class="modal" style="display: flex;">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2>📋 Tell Us About Your Form</h2>
+                        <p class="modal-subtitle">These details will help us create a better form for you</p>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label for="formTitle">Form Title <span class="optional">(optional)</span></label>
+                            <input type="text" id="formTitle" class="form-control" placeholder="e.g., Conference Registration Form">
+                        </div>
+                        <div class="form-group">
+                            <label for="formPurpose">Purpose <span class="optional">(optional)</span></label>
+                            <textarea id="formPurpose" class="form-control" rows="2" placeholder="e.g., Collect attendee information for conference registration"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="targetAudience">Target Audience <span class="optional">(optional)</span></label>
+                            <input type="text" id="targetAudience" class="form-control" placeholder="e.g., Tech professionals, Students">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button id="skipQuestionsBtn" class="btn btn-ghost">Skip →</button>
+                        <button id="startCreatingBtn" class="btn btn-primary">✨ Start Creating</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Input Section -->
+            <div class="input-section" id="mainInputSection" style="display: none;">
+                <div class="form-context" id="formContext" style="display: none;">
+                    <div class="context-badge">
+                        <span id="contextTitle"></span>
+                    </div>
+                </div>
+                <h2>Describe Your Form</h2>
+                <textarea 
+                    id="promptInput" 
+                    placeholder="Example: Create a registration form for a tech conference with attendee details, workshop preferences, and dietary requirements"
+                    rows="4"
+                ></textarea>
+                
+                <button id="generateBtn" class="btn btn-primary">
+                    <span class="btn-text">✨ Generate Form Fields</span>
+                    <span class="btn-loader" style="display: none;">⏳ Generating...</span>
+                </button>
+            </div>
+
+            <!-- Result Section -->
+            <div id="resultSection" class="result-section" style="display: none;">
+                <div class="section-header">
+                    <h2>🎯 Generated Form Fields</h2>
+                    <div class="header-actions">
+                        <button id="addFieldBtn" class="btn btn-success">➕ Add Field</button>
+                        <button id="selectAllBtn" class="btn btn-secondary">✓ Select All</button>
+                        <button id="deselectAllBtn" class="btn btn-secondary">✗ Deselect All</button>
+                        <button id="copyBtn" class="btn btn-secondary">📋 Copy</button>
+                    </div>
+                </div>
+                
+                <div id="fieldsContainer" class="fields-container"></div>
+                
+                <div class="raw-response-toggle">
+                    <button id="toggleRawBtn" class="btn btn-link">Show Raw Response</button>
+                </div>
+                <div id="rawResponse" class="raw-response" style="display: none;"></div>
+            </div>
+
+            <div id="errorSection" class="error-section" style="display: none;">
+                <h3>❌ Error</h3>
+                <p id="errorMessage"></p>
+            </div>
+        </main>
+
+        <footer>
+            <p>✨ Powered by Google Gemini & Team NEXORA</p>
+        </footer>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>✏️ Edit Field</h2>
+                <button class="modal-close" onclick="closeEditModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Field Label <span class="required">*</span></label>
+                    <input type="text" id="editLabel" class="form-control" placeholder="Field name">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="editDescription" class="form-control" rows="2" placeholder="What this field is for"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Data Type</label>
+                    <select id="editDataType" class="form-control">
+                        <option value="text">Text</option>
+                        <option value="number">Number</option>
+                        <option value="email">Email</option>
+                        <option value="date">Date</option>
+                        <option value="select">Select (Dropdown)</option>
+                        <option value="textarea">Textarea</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Validation Rules</label>
+                    <input type="text" id="editValidation" class="form-control" placeholder="e.g., required, min:5">
+                </div>
+                <div class="form-group">
+                    <label>Options (for dropdowns) <span class="optional">(optional)</span></label>
+                    <input type="text" id="editEnum" class="form-control" placeholder="Option1, Option2, Option3">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeEditModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveEdit()">💾 Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Field Modal -->
+    <div id="addFieldModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>➕ Add New Field</h2>
+                <button class="modal-close" onclick="closeAddFieldModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Field Label <span class="required">*</span></label>
+                    <input type="text" id="addFieldLabel" class="form-control" placeholder="Field name">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="addFieldDescription" class="form-control" rows="2" placeholder="What this field is for"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Data Type</label>
+                    <select id="addFieldDataType" class="form-control">
+                        <option value="text">Text</option>
+                        <option value="number">Number</option>
+                        <option value="email">Email</option>
+                        <option value="date">Date</option>
+                        <option value="select">Select (Dropdown)</option>
+                        <option value="textarea">Textarea</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Validation Rules</label>
+                    <input type="text" id="addFieldValidation" class="form-control" placeholder="e.g., required, min:5">
+                </div>
+                <div class="form-group">
+                    <label>Options (for dropdowns) <span class="optional">(optional)</span></label>
+                    <input type="text" id="addFieldEnum" class="form-control" placeholder="Option1, Option2, Option3">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeAddFieldModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveNewField()">✅ Add Field</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
